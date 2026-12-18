@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { type GestureResponderEvent, type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedReaction,
   useAnimatedRef,
@@ -24,6 +24,8 @@ interface Props {
   /** The person to keep in focus when `order` changes (re-sort, new card). */
   anchorId: string | null;
   onFocus: (person: Person) => void;
+  /** Tapping the focused card opens it. */
+  onOpen: (person: Person) => void;
 }
 
 /**
@@ -31,7 +33,7 @@ interface Props {
  * An invisible snapping ScrollView drives the angle; the cards live in a separate,
  * non-interactive stage behind it. Ported from the HTML prototype.
  */
-export function Drum({ order, mode, palette, anchorId, onFocus }: Props) {
+export function Drum({ order, mode, palette, anchorId, onFocus, onOpen }: Props) {
   const reduceMotion = useReducedMotion();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const geo = useMemo(() => geometry(size.height, reduceMotion), [size.height, reduceMotion]);
@@ -98,6 +100,16 @@ export function Drum({ order, mode, palette, anchorId, onFocus }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order, size.height]);
 
+  // Tap the card in focus to open it; tap another card to bring it into focus.
+  const onTap = (e: GestureResponderEvent) => {
+    // locationY is relative to the full-height tap target; the web preview only has offsetY.
+    const y = e.nativeEvent.locationY ?? (e.nativeEvent as unknown as { offsetY?: number }).offsetY ?? -1;
+    const index = Math.floor(y / SLOT);
+    if (index < 0 || index >= count) return;
+    if (index === focusRef.current) onOpen(order[index]);
+    else scrollToIndex(index, true);
+  };
+
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setSize({ width, height });
@@ -150,14 +162,21 @@ export function Drum({ order, mode, palette, anchorId, onFocus }: Props) {
           <Animated.ScrollView
             ref={scrollRef}
             style={StyleSheet.absoluteFill}
-            contentContainerStyle={{ paddingTop: pad, paddingBottom: pad, height: pad * 2 + count * SLOT }}
+            contentContainerStyle={{ paddingTop: pad, paddingBottom: pad }}
             onScroll={onScroll}
             scrollEventThrottle={16}
             snapToInterval={SLOT}
             decelerationRate="fast"
             showsVerticalScrollIndicator={false}
             accessibilityLabel="Rolodex"
-          />
+          >
+            <Pressable
+              onPress={onTap}
+              style={{ height: count * SLOT }}
+              accessibilityRole="button"
+              accessibilityLabel={order[focus] ? `Open ${order[focus].name}` : undefined}
+            />
+          </Animated.ScrollView>
 
           <IndexRail
             keys={keys}

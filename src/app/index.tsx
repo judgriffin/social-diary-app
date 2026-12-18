@@ -7,6 +7,7 @@ import { usePeople } from '../db/PeopleStore';
 import type { Person } from '../db/types';
 import { Drum } from '../drum/Drum';
 import { sectionLabel, SORTS, type SortMode, sortPeople } from '../drum/sorting';
+import { Icon } from '../ui/Icon';
 import { fonts, label, usePalette } from '../ui/theme';
 
 export default function RolodexScreen() {
@@ -39,6 +40,12 @@ export default function RolodexScreen() {
             <Text style={[styles.count, { color: palette.ink3 }]}>
               {people.length} {people.length === 1 ? 'name' : 'names'}
             </Text>
+            <Pressable onPress={() => router.push('/search')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Search">
+              <Icon name="magnifyingglass" glyph="⌕" color={palette.ink2} />
+            </Pressable>
+            <Pressable onPress={() => router.push('/settings')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Settings">
+              <Icon name="gearshape" glyph="⚙︎" color={palette.ink2} />
+            </Pressable>
             <Pressable
               onPress={() => router.push('/capture')}
               style={({ pressed }) => [styles.add, { backgroundColor: palette.accent, opacity: pressed ? 0.8 : 1 }]}
@@ -70,7 +77,14 @@ export default function RolodexScreen() {
       </View>
 
       {order.length > 0 ? (
-        <Drum order={order} mode={mode} palette={palette} anchorId={anchorId} onFocus={onFocus} />
+        <Drum
+          order={order}
+          mode={mode}
+          palette={palette}
+          anchorId={anchorId}
+          onFocus={onFocus}
+          onOpen={(p) => router.push({ pathname: '/person/[id]', params: { id: p.id } })}
+        />
       ) : (
         <View style={styles.empty}>
           <Text style={[styles.emptyTitle, { color: palette.ink }]}>Every name starts here.</Text>
@@ -89,7 +103,7 @@ export default function RolodexScreen() {
             <Text style={[styles.hint, { color: palette.ink3 }]}>Clear sample names</Text>
           </Pressable>
         ) : (
-          <Text style={[styles.hint, { color: palette.ink3 }]}>Drag the rail to jump</Text>
+          <Text style={[styles.hint, { color: palette.ink3 }]}>Tap a card to open it</Text>
         )}
       </View>
     </SafeAreaView>
@@ -100,7 +114,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingTop: 14, paddingHorizontal: 20, paddingBottom: 12, gap: 14, zIndex: 60 },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  barRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  barRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   wordmark: { fontFamily: fonts.serif, fontSize: 31, lineHeight: 34 },
   count: { ...label, fontSize: 10.5, letterSpacing: 1.6, fontVariant: ['tabular-nums'] },
   add: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },

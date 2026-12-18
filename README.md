@@ -13,12 +13,17 @@ All data stays on the phone, in SQLite. No account, no server.
 | --- | --- |
 | Rolodex drum (3D, haptic tick per card, Recent / A–Z / City, index rail) | `src/drum/` |
 | Capture sheet (+ button, `rolo://capture?name=…&note=…`, group capture) | `src/app/capture.tsx` |
+| Person card: edit, notes, delete, "met alongside", "also met at this place" | `src/app/person/[id].tsx` |
+| Search by name, note, place or month ("austin", "august", "coffee") | `src/app/search.tsx` |
+| Settings: export / restore a JSON backup, Siri how-to, clear samples | `src/app/settings.tsx` |
 | Local database: schema, migrations, sample data | `src/db/` |
 | Siri: "Hey Siri, Rolo someone" (App Intent, Swift) | `native/ios/RoloCapture.swift` |
 | Config plugin that puts the Swift into the iOS app | `plugins/withRoloSiri.js` |
 
-The data model is one table, `people`: name, association, met at (time), place, city,
+The data model is one table, `people`: name, association, notes, met at (time), place, city,
 lat/lng, and an `event_id` shared by everyone saved in the same capture.
+
+Tap the card in focus on the drum to open it; tap any other card to bring it into focus.
 
 ## Running it
 

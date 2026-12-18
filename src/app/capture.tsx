@@ -7,6 +7,7 @@ import { whereAmI, type Here } from '../capture/location';
 import { newId } from '../db/id';
 import { usePeople } from '../db/PeopleStore';
 import type { NewPerson } from '../db/types';
+import { shortDate } from '../ui/format';
 import { fonts, label, usePalette } from '../ui/theme';
 
 interface Draft {
@@ -14,9 +15,6 @@ interface Draft {
   name: string;
   association: string;
 }
-
-const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
  * Capture: a name and one line, with time and place filled in automatically.
@@ -69,7 +67,7 @@ export default function CaptureScreen() {
     router.back();
   };
 
-  const when = `${DAY[metAt.getDay()]}, ${MON[metAt.getMonth()]} ${metAt.getDate()}`;
+  const when = shortDate(metAt.getTime());
   const where =
     here === undefined ? 'Finding where you are…' : here ? [here.place, here.city].filter(Boolean).join(', ') : 'Location off';
 

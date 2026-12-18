@@ -3,16 +3,21 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { AppState } from 'react-native';
 
 import { importInbox } from '../capture/inbox';
-import { allPeople, deleteBySource, insertPeople, totalCount } from './people';
+import { allPeople, deleteBySource, deletePerson, insertPeople, totalCount, updatePerson } from './people';
 import { samplePeople } from './sample';
-import type { NewPerson, Person } from './types';
+import type { NewPerson, Person, PersonPatch } from './types';
 
 interface PeopleStore {
   people: Person[];
   hasSamples: boolean;
   /** Id of the most recently added person, so the drum can jump to them. */
   lastAddedId: string | null;
+  byId: Map<string, Person>;
   add: (people: NewPerson[]) => Promise<void>;
+  /** Adds people from a backup; returns how many were new. */
+  restore: (people: NewPerson[]) => Promise<number>;
+  update: (id: string, patch: PersonPatch) => Promise<void>;
+  remove: (id: string) => Promise<void>;
   clearSamples: () => Promise<void>;
 }
 
@@ -54,13 +59,36 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
   const add = useCallback(
     async (batch: NewPerson[]) => {
       await insertPeople(db, batch);
-      const fresh = await allPeople(db);
-      setPeople(fresh);
-      const ids = new Set(batch.map((p) => p.id));
-      const first = fresh.find((p) => ids.has(p.id));
-      if (first) setLastAddedId(first.id);
+      setPeople(await allPeople(db));
+      // Land on the first person typed in this capture.
+      if (batch[0]?.id) setLastAddedId(batch[0].id);
     },
     [db]
+  );
+
+  const restore = useCallback(
+    async (batch: NewPerson[]) => {
+      const n = await insertPeople(db, batch);
+      await reload();
+      return n;
+    },
+    [db, reload]
+  );
+
+  const update = useCallback(
+    async (id: string, patch: PersonPatch) => {
+      await updatePerson(db, id, patch);
+      await reload();
+    },
+    [db, reload]
+  );
+
+  const remove = useCallback(
+    async (id: string) => {
+      await deletePerson(db, id);
+      await reload();
+    },
+    [db, reload]
   );
 
   const clearSamples = useCallback(async () => {
@@ -73,10 +101,14 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
       people,
       hasSamples: people.some((p) => p.source === 'sample'),
       lastAddedId,
+      byId: new Map(people.map((p) => [p.id, p])),
       add,
+      restore,
+      update,
+      remove,
       clearSamples,
     }),
-    [people, lastAddedId, add, clearSamples]
+    [people, lastAddedId, add, restore, update, remove, clearSamples]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

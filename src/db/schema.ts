@@ -21,6 +21,11 @@ const MIGRATIONS: string[] = [
   CREATE INDEX people_met_at ON people (met_at);
   CREATE INDEX people_event_id ON people (event_id);
   `,
+  // v2: longer notes for people you want to remember more about.
+  `
+  ALTER TABLE people ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+  ALTER TABLE people ADD COLUMN updated_at INTEGER;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

@@ -15,8 +15,19 @@ export interface Person {
   lng: number | null;
   /** Shared by everyone saved in the same capture ("met alongside Dana and Ray"). */
   eventId: string | null;
+  /** Optional longer notes (family, what you talked about, follow-ups). */
+  notes: string;
   source: Source;
   createdAt: number;
+  updatedAt: number | null;
 }
 
-export type NewPerson = Omit<Person, 'id' | 'createdAt'> & { id?: string };
+export type NewPerson = Omit<Person, 'id' | 'createdAt' | 'updatedAt' | 'notes'> & {
+  id?: string;
+  notes?: string;
+  createdAt?: number;
+};
+
+export type PersonPatch = Partial<
+  Pick<Person, 'name' | 'association' | 'notes' | 'place' | 'city' | 'metAt'>
+>;

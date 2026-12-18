@@ -1,4 +1,5 @@
 import type { Person } from '../db/types';
+import { MON, MON_FULL, shortDate } from '../ui/format';
 
 export type SortMode = 'recent' | 'alpha' | 'city';
 
@@ -7,13 +8,6 @@ export const SORTS: { mode: SortMode; label: string }[] = [
   { mode: 'alpha', label: 'A–Z' },
   { mode: 'city', label: 'City' },
 ];
-
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MON_FULL = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // Short codes for the rail and the card's meta line. Anything else falls back to its first letters.
 const CITY_CODE: Record<string, string> = {
@@ -75,8 +69,7 @@ export function sectionLabel(p: Person, mode: SortMode): string {
 
 /** "Williamsburg, NYC · Mon, Aug 24" */
 export function metaLine(p: Person): string {
-  const d = new Date(p.metAt);
-  const when = `${DAY[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}`;
+  const when = shortDate(p.metAt);
   const where = [p.place, p.city ? cityCode(p.city) : null].filter(Boolean).join(', ');
   return where ? `${where}  ·  ${when}` : when;
 }

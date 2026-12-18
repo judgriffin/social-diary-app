@@ -34,6 +34,9 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="index" />
+          <Stack.Screen name="person/[id]" />
+          <Stack.Screen name="search" options={{ animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="settings" />
           <Stack.Screen
             name="capture"
             options={{ presentation: 'formSheet', sheetAllowedDetents: [0.62, 1], sheetGrabberVisible: true }}
