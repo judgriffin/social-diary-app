@@ -1,0 +1,56 @@
+# Compiles the iOS app (including the Siri App Intent) for the simulator, unsigned.
+# A check that the native side builds; it doesn't produce anything installable.
+name: iOS build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Prebuild (generates ios/, runs pod install)
+        run: npx expo prebuild --platform ios --clean
+        env:
+          CI: 1
+
+      - name: Build for simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/Rolo.xcworkspace \
+            -scheme Rolo \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build | (command -v xcbeautify >/dev/null && xcbeautify --renderer github-actions || tail -n 400)
+
+      - name: Check Siri intent metadata was extracted
+        run: |
+          META=$(find build/Build/Products -path '*Rolo.app/Metadata.appintents' -type d | head -1)
+          echo "Metadata: $META"
+          test -n "$META"
+          grep -rq AddPersonIntent "$META"
+          echo "AddPersonIntent is registered with App Intents."
